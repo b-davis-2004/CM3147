@@ -114,6 +114,9 @@ fun MyApplicationApp() {
                         onUpdateItem = { index, newItem ->
                             inventoryItems[index] = newItem
                         },
+                        onAddItem = { newItem ->
+                            inventoryItems.add(newItem)
+                        },
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
