@@ -21,6 +21,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -30,18 +31,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.data.DatabaseProvider
+import com.example.myapplication.data.entity.UserEntity
 import com.example.myapplication.model.AppDestinations
 import com.example.myapplication.model.InventoryItem
-import com.example.myapplication.model.UserProfile
 import com.example.myapplication.ui.components.AppBar
-import com.example.myapplication.ui.components.FilledCardExample
 import com.example.myapplication.ui.components.PieChart
 import com.example.myapplication.ui.screens.InventoryEditScreen
 import com.example.myapplication.ui.screens.LoginScreen
 import com.example.myapplication.ui.theme.MyApplicationTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,31 +64,45 @@ class MainActivity : ComponentActivity() {
 @PreviewScreenSizes
 @Composable
 fun MyApplicationApp() {
-    var loggedInProfile by remember { mutableStateOf<UserProfile?>(null) }
+    val context = LocalContext.current
+    val database = remember { DatabaseProvider.getDatabase(context) }
+    val userDao = database.userDao()
+
+    var loggedInProfile by remember { mutableStateOf<UserEntity?>(null) }
     var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.HOME) }
 
-    // Maps storing isolated profiles and inventory lists per username
-    val userProfiles = remember { mutableStateMapOf<String, UserProfile>() }
+    var existingUsers by remember { mutableStateOf<List<UserEntity>>(emptyList()) }
+
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            existingUsers = userDao.getAllUsers()
+        }
+    }
+
+    // Maps storing isolated inventory lists per username
     val userInventories = remember {
         mutableStateMapOf<String, androidx.compose.runtime.snapshots.SnapshotStateList<InventoryItem>>()
     }
 
     if (loggedInProfile == null) {
         LoginScreen(
-            existingProfiles = userProfiles,
-            onLogin = { profile ->
-                userProfiles[profile.username] = profile
-                loggedInProfile = profile
+            existingUsers = existingUsers,
+            onLogin = { user ->
+                loggedInProfile = user
+                CoroutineScope(Dispatchers.IO).launch {
+                    userDao.insertUser(user)
+                    existingUsers = userDao.getAllUsers()
+                }
             }
         )
     } else {
         val username = loggedInProfile!!.username
         val currentInventory = userInventories.getOrPut(username) {
             mutableStateListOf(
-                InventoryItem("$username - Diapers Size 1", 50, 500),
-                InventoryItem("$username - Diapers Size 2", 100, 600),
-                InventoryItem("Bottles", 5, 12),
-                InventoryItem("Pacifiers", 2, 10)
+                InventoryItem("Diapers Size 1", 0, 500),
+                InventoryItem("Diapers Size 2", 0, 600),
+                InventoryItem("Bottles", 0, 12),
+                InventoryItem("Pacifiers", 0, 10)
             )
         }
 
@@ -121,7 +141,30 @@ fun MyApplicationApp() {
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.SpaceEvenly
                         ) {
-                            FilledCardExample()
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(160.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(16.dp),
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Text(
+                                        text = "Welcome Back, ${loggedInProfile!!.momsName}!",
+                                        style = MaterialTheme.typography.headlineSmall
+                                    )
+
+                                    Spacer(modifier = Modifier.height(8.dp))
+
+                                    Text(
+                                        text = "Track your nappy inventory, monitor stock levels and stay prepared for every change.",
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+                            }
                             PieChart(
                                 inventory = currentInventory,
                                 modifier = Modifier.fillMaxWidth()
