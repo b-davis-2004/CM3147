@@ -16,9 +16,11 @@ object DatabaseProvider {
                 context,
                 AppDatabase::class.java,
                 "baby_tracker_db"
-            ).build().also {
-                INSTANCE = it
-            }
+            )
+                .fallbackToDestructiveMigration()
+                .build().also {
+                    INSTANCE = it
+                }
         }
     }
 }

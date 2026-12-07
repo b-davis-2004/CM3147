@@ -16,5 +16,6 @@ enum class AppDestinations(
 ) {
     HOME("Home", R.drawable.ic_home),
     INVENTORY("Inventory", R.drawable.ic_favorite),
+    NAMES("Baby Names", R.drawable.ic_account_box),
     PROFILE("Profile", R.drawable.ic_account_box),
 }

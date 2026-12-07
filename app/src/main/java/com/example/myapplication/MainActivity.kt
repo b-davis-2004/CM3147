@@ -41,6 +41,7 @@ import com.example.myapplication.model.AppDestinations
 import com.example.myapplication.model.InventoryItem
 import com.example.myapplication.ui.components.AppBar
 import com.example.myapplication.ui.components.PieChart
+import com.example.myapplication.ui.screens.BabyNamesScreen
 import com.example.myapplication.ui.screens.InventoryEditScreen
 import com.example.myapplication.ui.screens.LoginScreen
 import com.example.myapplication.ui.theme.MyApplicationTheme
@@ -72,6 +73,11 @@ fun MyApplicationApp() {
     var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.HOME) }
 
     var existingUsers by remember { mutableStateOf<List<UserEntity>>(emptyList()) }
+
+    val favouriteNames = remember {
+        mutableStateListOf<String>()
+    }
+
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
@@ -160,7 +166,7 @@ fun MyApplicationApp() {
                                     Spacer(modifier = Modifier.height(8.dp))
 
                                     Text(
-                                        text = "Track your nappy inventory, monitor stock levels and stay prepared for every change.",
+                                        text = "Let's prepare for baby's arrival! Track your inventory and stay prepared for every change, feed, and sleep.",
                                         style = MaterialTheme.typography.bodyMedium
                                     )
                                 }
@@ -180,6 +186,12 @@ fun MyApplicationApp() {
                             onAddItem = { newItem ->
                                 currentInventory.add(newItem)
                             },
+                            modifier = Modifier.padding(innerPadding)
+                        )
+                    }
+                    AppDestinations.NAMES -> {
+                        BabyNamesScreen(
+                            favouriteNames = favouriteNames,
                             modifier = Modifier.padding(innerPadding)
                         )
                     }
@@ -227,6 +239,37 @@ fun MyApplicationApp() {
 
                                     Spacer(modifier = Modifier.height(16.dp))
 
+                                    Text(
+                                        text = "❤️ Favourite Baby Names",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        modifier = Modifier.padding(top = 16.dp)
+                                    )
+
+                                    if (favouriteNames.isEmpty()) {
+
+                                        Text(
+                                            text = "No saved baby names yet.",
+                                            modifier = Modifier.padding(top = 8.dp)
+                                        )
+
+                                    } else {
+
+                                        favouriteNames.forEach { name ->
+
+                                            Card(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(top = 8.dp)
+                                            ) {
+
+                                                Text(
+                                                    text = name,
+                                                    modifier = Modifier.padding(12.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+
                                     Button(
                                         onClick = { loggedInProfile = null },
                                         modifier = Modifier.fillMaxWidth()
@@ -242,6 +285,3 @@ fun MyApplicationApp() {
         }
     }
 }
-
-//https://api.api-ninjas.com/v1/babynames
-//saving Api for later :)

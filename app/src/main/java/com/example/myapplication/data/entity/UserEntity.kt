@@ -9,6 +9,8 @@ data class UserEntity(
     @PrimaryKey
     val username: String,
 
+    val password: String,
+
     val momsName: String,
 
     val babysName: String,
